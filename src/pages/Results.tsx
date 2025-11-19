@@ -5,11 +5,11 @@ import { QuadrantVisualization } from "@/components/QuadrantVisualization";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
 import { getReport } from "@/lib/storage";
 import { getFeedback } from "@/lib/feedback";
 import { StoredReport } from "@/types/assessment";
 import { Copy, Mail, Download, ArrowLeft } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
 
 const Results = () => {
   const [searchParams] = useSearchParams();
@@ -67,11 +67,18 @@ const Results = () => {
       return;
     }
 
+    if (!report) {
+      toast({
+        title: "Error",
+        description: "Report data not available.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setSending(true);
     
     try {
-      const reportUrl = `${window.location.origin}/results?code=${code}`;
-      
       const response = await fetch('/api/send-email', {
         method: 'POST',
         headers: {
@@ -81,8 +88,10 @@ const Results = () => {
           name,
           email,
           reportCode: code,
-          reportUrl,
-          scores: report?.scores,
+          comm50: report.scores.comm50,
+          trust50: report.scores.trust50,
+          quadrant: report.scores.quadrant,
+          position: report.scores.position,
         }),
       });
 
