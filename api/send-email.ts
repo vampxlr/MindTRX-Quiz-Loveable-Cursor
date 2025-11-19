@@ -45,7 +45,11 @@ export default async function handler(
         pass: process.env.SMTP_PASS,
       },
     });
-
+    const quizBaseUrl =
+    process.env.QUIZ_BASE_URL || 'https://mind-trx-quiz-loveable-cursor.vercel.app';
+  
+  const fullReportUrl =
+    `${quizBaseUrl.replace(/\/$/, '')}/results?code=${encodeURIComponent(reportCode || '')}`;
     // Send email
     const info = await transporter.sendMail({
       from: process.env.SMTP_FROM,
@@ -105,7 +109,7 @@ export default async function handler(
                   You can view your complete results anytime by visiting:
                 </p>
                 <div style="text-align: center; margin: 30px 0;">
-                  <a href="${process.env.VERCEL_URL || 'https://mindtrx.app'}/results?code=${reportCode}" 
+                  <a href="${fullReportUrl}" 
                      style="display: inline-block; padding: 15px 40px; background: linear-gradient(135deg, #a78bfa 0%, #00d9ff 100%); color: #0a0614; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 16px; box-shadow: 0 0 20px rgba(167, 139, 250, 0.5);">
                     View Full Report
                   </a>
