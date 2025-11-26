@@ -120,6 +120,15 @@ export default async function handler(
         .json({ error: 'Missing required fields (name, email, reportCode)' });
     }
 
+    // ✅ Normalize the email once and use everywhere
+    const normalizedEmail = email.trim();
+
+    if (!normalizedEmail || !normalizedEmail.includes('@')) {
+      return res
+        .status(400)
+        .json({ error: 'Invalid email address after normalization.' });
+    }
+
     const quizBaseUrl =
       process.env.QUIZ_BASE_URL ||
       'https://mind-trx-quiz-loveable-cursor.vercel.app';
@@ -132,7 +141,7 @@ export default async function handler(
     const commPercent = `${comm50}/50`;
     const trustPercent = `${trust50}/50`;
 
-    // Basic styled HTML email (same as your working version)
+    // Basic styled HTML email (same as before)
     const html = `
       <!DOCTYPE html>
       <html>
@@ -264,7 +273,6 @@ export default async function handler(
 
     let messageId: string | null = null;
 
-    // Create transporter & send email unless disabled
     if (SMTP_MAIL_DISABLED) {
       console.log('[Email] SMTP_MAIL_DISABLED=true → Skipping email send.');
     } else {
@@ -280,7 +288,7 @@ export default async function handler(
 
       const info = await transporter.sendMail({
         from: process.env.SMTP_FROM,
-        to: email,
+        to: normalizedEmail,   // ✅ use trimmed email
         subject: 'Your MINDTRX Assessment Results',
         html,
       });
@@ -289,8 +297,8 @@ export default async function handler(
       messageId = info.messageId;
     }
 
-     // Create / update OneSignal user linked to this email
-     await createOneSignalUserFromEmail(email, {
+    // Create / update OneSignal user linked to this email (also using normalized email)
+    await createOneSignalUserFromEmail(normalizedEmail, {
       imii_signup_source: 'mindtrx_quiz',
       imii_email_context: 'assessment_results',
       imii_quadrant: quadrant,
