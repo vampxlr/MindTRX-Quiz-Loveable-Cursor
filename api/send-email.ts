@@ -289,12 +289,14 @@ export default async function handler(
       messageId = info.messageId;
     }
 
-    // Create / update OneSignal user linked to this email
-    await createOneSignalUserFromEmail(email, {
+     // Create / update OneSignal user linked to this email
+     await createOneSignalUserFromEmail(email, {
       imii_signup_source: 'mindtrx_quiz',
       imii_email_context: 'assessment_results',
       imii_quadrant: quadrant,
       imii_position: position,
+      imii_results_url: fullReportUrl,
+      imii_report_code: reportCode,
     });
 
     return res.status(200).json({
