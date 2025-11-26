@@ -3,6 +3,7 @@ import nodemailer from 'nodemailer';
 
 const ONESIGNAL_APP_ID = process.env.ONESIGNAL_APP_ID;
 const ONESIGNAL_REST_API_KEY = process.env.ONESIGNAL_REST_API_KEY;
+const SMTP_MAIL_DISABLED = process.env.SMTP_MAIL_DISABLED === 'true';
 
 /**
  * Create or update a OneSignal user for the given email.
@@ -119,17 +120,6 @@ export default async function handler(
         .json({ error: 'Missing required fields (name, email, reportCode)' });
     }
 
-    // Create transporter
-    const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT || '587', 10),
-      secure: false,
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-      },
-    });
-
     const quizBaseUrl =
       process.env.QUIZ_BASE_URL ||
       'https://mind-trx-quiz-loveable-cursor.vercel.app';
@@ -142,7 +132,7 @@ export default async function handler(
     const commPercent = `${comm50}/50`;
     const trustPercent = `${trust50}/50`;
 
-    // Basic styled HTML email (you can tweak this as much as you like)
+    // Basic styled HTML email (same as your working version)
     const html = `
       <!DOCTYPE html>
       <html>
@@ -272,26 +262,45 @@ export default async function handler(
       </html>
     `;
 
-    const info = await transporter.sendMail({
-      from: process.env.SMTP_FROM,
-      to: email,
-      subject: 'Your MINDTRX Assessment Results',
-      html,
-    });
+    let messageId: string | null = null;
 
-    console.log('Email sent successfully:', info.messageId);
+    // Create transporter & send email unless disabled
+    if (SMTP_MAIL_DISABLED) {
+      console.log('[Email] SMTP_MAIL_DISABLED=true → Skipping email send.');
+    } else {
+      const transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST,
+        port: parseInt(process.env.SMTP_PORT || '587', 10),
+        secure: false,
+        auth: {
+          user: process.env.SMTP_USER,
+          pass: process.env.SMTP_PASS,
+        },
+      });
+
+      const info = await transporter.sendMail({
+        from: process.env.SMTP_FROM,
+        to: email,
+        subject: 'Your MINDTRX Assessment Results',
+        html,
+      });
+
+      console.log('Email sent successfully:', info.messageId);
+      messageId = info.messageId;
+    }
 
     // Create / update OneSignal user linked to this email
     await createOneSignalUserFromEmail(email, {
-      signup_source: 'mindtrx_quiz',
-      email_context: 'assessment_results',
-      quadrant,
-      position,
+      imii_signup_source: 'mindtrx_quiz',
+      imii_email_context: 'assessment_results',
+      imii_quadrant: quadrant,
+      imii_position: position,
     });
 
     return res.status(200).json({
       success: true,
-      messageId: info.messageId,
+      messageId,
+      emailDisabled: SMTP_MAIL_DISABLED,
     });
   } catch (error: any) {
     console.error('Error sending email:', error);
